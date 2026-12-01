@@ -1,6 +1,6 @@
-# GEN-SIM for the ETL test beam 2026 geometry (DD4hep), adapted from BTLTB2025_step1_DUTbehind_cfg.py
-#   cmsRun ETLTB2026_step1_cfg.py maxEvents=200 outputFile=ETLTB2026_step1.root
-# Pion beam along +z, starting at z = BeamPosition, transverse Gaussian profile centred on one LGAD sensor
+# GEN-SIM for the ETL test beam 2027 at DESY geometry (DD4hep), adapted from BTLTB2025_step1_DUTbehind_cfg.py
+#   cmsRun ETLTB2027_DESY_step1_cfg.py maxEvents=200 outputFile=ETLTB2027_DESY_step1.root
+# 5 GeV electron beam along +z, starting at z = BeamPosition, transverse Gaussian profile centred on one LGAD sensor
 import FWCore.ParameterSet.Config as cms
 import FWCore.ParameterSet.VarParsing as VarParsing
 

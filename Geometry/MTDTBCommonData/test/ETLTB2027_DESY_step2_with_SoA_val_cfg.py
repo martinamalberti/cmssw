@@ -1,5 +1,5 @@
-# DIGI (+ MTD local reco) for the ETL test beam 2026 geometry (DD4hep), adapted from BTLTB2025_step2_DUTbehind_cfg.py
-#   cmsRun ETLTB2027_DESY_step2_with_SoA_val_cfg.py inputFiles=file:ETLTB2027_step1.root outputFile=ETLTB2027_step2.root tbDigi=True
+# DIGI (+ MTD local reco) for the ETL test beam 2027 at DESY geometry (DD4hep), adapted from BTLTB2025_step2_DUTbehind_cfg.py
+#   cmsRun ETLTB2027_DESY_step2_with_SoA_val_cfg.py inputFiles=file:ETLTB2027_DESY_step1.root outputFile=ETLTB2027_DESY_step2.root tbDigi=True
 # same as the plain step2 cfg of this setup, plus the ETL validation (DQM) in the same job
 # tbDigi=False runs the ETL digitizer with the standard CMS parameters
 import FWCore.ParameterSet.Config as cms
