@@ -1,5 +1,6 @@
 # DIGI (+ MTD local reco) for the ETL test beam 2026 geometry (DD4hep), adapted from BTLTB2025_step2_DUTbehind_cfg.py
-#   cmsRun ETLTB2026_step2_cfg.py inputFiles=file:ETLTB2026_step1.root outputFile=ETLTB2026_step2.root tbDigi=True
+#   cmsRun ETLTB2026_step2_with_SoA_val_cfg.py inputFiles=file:ETLTB2026_step1.root outputFile=ETLTB2026_step2.root tbDigi=True
+# same as the plain step2 cfg of this setup, plus the ETL validation (DQM) in the same job
 # tbDigi=False runs the ETL digitizer with the standard CMS parameters
 import FWCore.ParameterSet.Config as cms
 import FWCore.ParameterSet.VarParsing as VarParsing
@@ -95,9 +96,18 @@ process.MessageLogger.cerr.FwkReport.reportEvery = 50
 from Configuration.StandardSequences.earlyDeleteSettings_cff import customiseEarlyDelete
 process = customiseEarlyDelete(process)
 
-# ETL local reco SoA validation
+# ETL validation (DQM): SimHits, legacy and SoA digis (ToA, ToT), SoA local reco
+# (the legacy EtlLocalRecoValidation needs the reco-to-sim cluster association, which requires the
+#  TrackingParticles: not produced in the test beam step2, whose mixing keeps only the MTD digitizer)
+# The DQMIO output (<outputFile>_inDQM.root) is turned into a DQM file with ETLTB_harvesting_cfg.py
 process.load('DQMServices.Core.DQMStoreNonLegacy_cff')
+from Validation.MtdValidation.etlSimHitsValid_cfi import etlSimHitsValid
+from Validation.MtdValidation.etlDigiHitsValid_cfi import etlDigiHitsValid
+from Validation.MtdValidation.etlDigiSoAHitsValid_cfi import etlDigiSoAHitsValid
 from Validation.MtdValidation.etlLocalRecoSoAValid_cfi import etlLocalRecoSoAValid
+process.etlSimHitsValid = etlSimHitsValid.clone(optionalPlots = True)
+process.etlDigiHitsValid = etlDigiHitsValid.clone(optionalPlots = True)
+process.etlDigiSoAHitsValid = etlDigiSoAHitsValid.clone(optionalPlots = True)
 process.etlLocalRecoSoAValid = etlLocalRecoSoAValid.clone(optionalPlots = True, BaseRecHitsPlots = True)
 
 process.DQMoutput = cms.OutputModule("DQMRootOutputModule",
@@ -107,7 +117,8 @@ process.DQMoutput = cms.OutputModule("DQMRootOutputModule",
     splitLevel = cms.untracked.int32(0)
 )
 
-process.validation_step = cms.Path(process.etlLocalRecoSoAValid)
+process.validation_step = cms.Path(process.etlSimHitsValid + process.etlDigiHitsValid + process.etlDigiSoAHitsValid +
+                                   process.etlLocalRecoSoAValid)
 process.DQMoutput_step = cms.EndPath(process.DQMoutput)
 process.schedule = cms.Schedule(*steps, process.validation_step, process.endjob_step,
                                 process.FEVTDEBUGoutput_step, process.DQMoutput_step)
