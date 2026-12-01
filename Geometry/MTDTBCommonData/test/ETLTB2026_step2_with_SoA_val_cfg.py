@@ -73,6 +73,11 @@ if options.tbDigi:
     # hits arrive at ~1.7-3 ns after the generation of the particle at z = -50 cm. Same window width (12.5 ns).
     etlDevice.tdcWindowStart = 0.
     etlDevice.tdcWindowEnd = 12.5
+    # The same window start must be used to encode the ETROC2-like ToA of the SoA digis (ElectronicsSimulation)
+    # and to decode it in the SoA reco (etlBaseRecHitsSoA: t = 12.5 ns - ToA*LSB + tdcWindowStart): with the
+    # CMS default (9.375 ns) the 10-bit ToA saturates for hits at ~2 ns and the SoA RecHit time is lost.
+    process.mix.digitizers.fastTimingLayer.endcapDigitizer.ElectronicsSimulation.tdcWindowStart = etlDevice.tdcWindowStart
+    process.etlBaseRecHitsSoA.tdcWindowStart = etlDevice.tdcWindowStart
 
 process.digitisation_step = cms.Path(cms.SequencePlaceholder("randomEngineStateProducer") * process.mix)
 process.mtdlocalreco_step = cms.Path(process.fastTimingLocalReco)
