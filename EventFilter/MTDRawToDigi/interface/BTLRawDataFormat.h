@@ -10,6 +10,8 @@
 
 #include <alpaka/core/Common.hpp>
 
+#include "FWCore/Utilities/interface/HostDeviceConstant.h"
+
 namespace btlraw {
 
   // One channel word: bits 0-63 in lo, bits 64-127 in hi (16 bytes in the raw data, lo first)
@@ -27,39 +29,40 @@ namespace btlraw {
 
   // FIXME: provisional bit layout, to be updated once the BTL payload format is frozen
   // bits 82-127: header (BC0count, status, S-link, HS-link, e-link, channel, BC count); bits 0-81: TOFHIR data
-  inline constexpr Field kBC0count{118, 10};
-  inline constexpr Field kStatus{117, 1};
-  inline constexpr Field kSLink{110, 7};  // likely to be removed from the channel payload
-  inline constexpr Field kHSLink{104, 6};
-  inline constexpr Field kELink{99, 5};
-  inline constexpr Field kChId{94, 5};
-  inline constexpr Field kBCcount{82, 12};
-  inline constexpr Field kT1Coarse{67, 15};
-  inline constexpr Field kT2Coarse{57, 10};
-  inline constexpr Field kEOICoarse{47, 10};
-  inline constexpr Field kCharge{37, 10};
-  inline constexpr Field kT1Fine{27, 10};
-  inline constexpr Field kT2Fine{17, 10};
-  inline constexpr Field kIdleTime{7, 10};
-  inline constexpr Field kPrevTrigF{3, 4};
-  inline constexpr Field kTACId{0, 3};
+  // HOST_DEVICE_CONSTANT: the fields are available also in device code
+  HOST_DEVICE_CONSTANT Field kBC0count{118, 10};
+  HOST_DEVICE_CONSTANT Field kStatus{117, 1};
+  HOST_DEVICE_CONSTANT Field kSLink{110, 7};  // likely to be removed from the channel payload
+  HOST_DEVICE_CONSTANT Field kHSLink{104, 6};
+  HOST_DEVICE_CONSTANT Field kELink{99, 5};
+  HOST_DEVICE_CONSTANT Field kChId{94, 5};
+  HOST_DEVICE_CONSTANT Field kBCcount{82, 12};
+  HOST_DEVICE_CONSTANT Field kT1Coarse{67, 15};
+  HOST_DEVICE_CONSTANT Field kT2Coarse{57, 10};
+  HOST_DEVICE_CONSTANT Field kEOICoarse{47, 10};
+  HOST_DEVICE_CONSTANT Field kCharge{37, 10};
+  HOST_DEVICE_CONSTANT Field kT1Fine{27, 10};
+  HOST_DEVICE_CONSTANT Field kT2Fine{17, 10};
+  HOST_DEVICE_CONSTANT Field kIdleTime{7, 10};
+  HOST_DEVICE_CONSTANT Field kPrevTrigF{3, 4};
+  HOST_DEVICE_CONSTANT Field kTACId{0, 3};
 
-  inline constexpr Field kAllFields[] = {kBC0count,
-                                         kStatus,
-                                         kSLink,
-                                         kHSLink,
-                                         kELink,
-                                         kChId,
-                                         kBCcount,
-                                         kT1Coarse,
-                                         kT2Coarse,
-                                         kEOICoarse,
-                                         kCharge,
-                                         kT1Fine,
-                                         kT2Fine,
-                                         kIdleTime,
-                                         kPrevTrigF,
-                                         kTACId};
+  HOST_DEVICE_CONSTANT Field kAllFields[] = {kBC0count,
+                                             kStatus,
+                                             kSLink,
+                                             kHSLink,
+                                             kELink,
+                                             kChId,
+                                             kBCcount,
+                                             kT1Coarse,
+                                             kT2Coarse,
+                                             kEOICoarse,
+                                             kCharge,
+                                             kT1Fine,
+                                             kT2Fine,
+                                             kIdleTime,
+                                             kPrevTrigF,
+                                             kTACId};
   inline constexpr std::size_t kNumberOfFields = sizeof(kAllFields) / sizeof(Field);
 
   // mask with the lowest 'width' bits set, width in [1, 64]
@@ -67,21 +70,15 @@ namespace btlraw {
     return (width == 64) ? ~uint64_t(0) : ((uint64_t(1) << width) - 1);
   }
 
-  // Read a field (returned in the low bits), with position and width passed as integers:
-  // used in device code, where passing a Field object makes nvcc read it from global memory
-  ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE constexpr uint64_t extractBits(const ChannelWord& w, int pos, int width) {
-    const uint64_t mask = lowMask(width);
-    if (pos >= 64)  // entirely in hi
-      return (w.hi >> (pos - 64)) & mask;
-    if (pos + width <= 64)  // entirely in lo
-      return (w.lo >> pos) & mask;
-    // across the 64-bit boundary (0 < pos < 64)
-    return ((w.lo >> pos) | (w.hi << (64 - pos))) & mask;
-  }
-
   // Read a field (returned in the low bits)
   ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE constexpr uint64_t extractBits(const ChannelWord& w, Field f) {
-    return extractBits(w, f.pos, f.width);
+    const uint64_t mask = lowMask(f.width);
+    if (f.pos >= 64)  // entirely in hi
+      return (w.hi >> (f.pos - 64)) & mask;
+    if (f.pos + f.width <= 64)  // entirely in lo
+      return (w.lo >> f.pos) & mask;
+    // across the 64-bit boundary (0 < f.pos < 64)
+    return ((w.lo >> f.pos) | (w.hi << (64 - f.pos))) & mask;
   }
 
   // Write a field: only the lowest f.width bits of value are used, the other bits of the word are unchanged
@@ -103,7 +100,7 @@ namespace btlraw {
   // ---- compile-time checks of the format ----
 
   // every field has width in [1, 64] and lies in the 128 bits, and no two fields overlap
-  constexpr bool isValidFormat() {
+  ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE constexpr bool isValidFormat() {
     for (std::size_t i = 0; i < kNumberOfFields; ++i) {
       const Field a = kAllFields[i];
       if (a.width < 1 || a.width > 64 || a.pos < 0 || a.pos + a.width > 128)
@@ -119,7 +116,7 @@ namespace btlraw {
   static_assert(isValidFormat(), "invalid BTL channel payload format: field out of range or overlapping fields");
 
   // writing and reading back each field with all bits set gives the same value and leaves the other fields at zero
-  constexpr bool isRoundTripOk() {
+  ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE constexpr bool isRoundTripOk() {
     for (std::size_t i = 0; i < kNumberOfFields; ++i) {
       ChannelWord w;
       insertBits(w, kAllFields[i], ~uint64_t(0));

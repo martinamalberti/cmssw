@@ -1,6 +1,7 @@
 <use name="FWCore/Framework"/>
 <use name="FWCore/MessageLogger"/>
 <use name="FWCore/ParameterSet"/>
+<use name="FWCore/Utilities"/>
 <use name="CondFormats/DataRecord"/>
 <use name="DataFormats/ForwardDetId"/>
 <use name="CondFormats/MTDObjects"/>
